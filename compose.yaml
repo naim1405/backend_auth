@@ -1,46 +1,79 @@
-# Comments are provided throughout this file to help you get started.
-# If you need more help, visit the Docker Compose reference guide at
-# https://docs.docker.com/go/compose-spec-reference/
-
-# Here the instructions define your application as a service called "server".
-# This service is built from the Dockerfile in the current directory.
-# You can add other services your application may depend on here, such as a
-# database or a cache. For examples, see the Awesome Compose repository:
-# https://github.com/docker/awesome-compose
 services:
     server:
         build:
             context: .
         environment:
-            NODE_ENV: development
+            NODE_ENV: production
         ports:
-            - 5000:5000
-            - 5050:5555
-
-        # The commented out section below is an example of how to define a PostgreSQL
-        # database that your application can use. `depends_on` tells Docker Compose to
-        # start the database before your application. The `db-data` volume persists the
-        # database data between container restarts. The `db-password` secret is used
-        # to set the database password. You must create `db/password.txt` and add
-        # a password of your choosing to it before running `docker-compose up`.
+            - '5000:5000'
+            - '5050:5555'
         depends_on:
-            db:
-                condition: service_healthy
-    db:
-        image: postgres
-        restart: always
-        user: postgres
-        volumes:
-            - db-data:/var/lib/postgresql
+            db-init-replica:
+                condition: service_completed_successfully
+
+    mongodb:
+        container_name: mongodb
+        image: mongo:7
+        command:
+            - mongod
+            - --replSet
+            - rs0
+            - --bind_ip_all
+        restart: unless-stopped
         environment:
-            - POSTGRES_DB=pg_db
-            - POSTGRES_PASSWORD=123
-        expose:
-            - 5432
+            MONGO_INITDB_ROOT_USERNAME: root
+            MONGO_INITDB_ROOT_PASSWORD: 123
+            MONGO_INITDB_DATABASE: mongo_db
+        ports:
+            - '27017:27017'
+        volumes:
+            - mongo-data:/data/db
         healthcheck:
-            test: ['CMD', 'pg_isready']
+            test:
+                [
+                    'CMD',
+                    'mongosh',
+                    'mongodb://root:123@localhost:27017/admin',
+                    '--quiet',
+                    '--eval',
+                    "db.adminCommand('ping').ok",
+                ]
             interval: 10s
             timeout: 5s
-            retries: 5
+            retries: 10
+            start_period: 10s
+
+    db-init-replica:
+        container_name: db-init-replica
+        image: mongo:7
+        restart: 'no'
+        depends_on:
+            mongodb:
+                condition: service_healthy
+        entrypoint:
+            - bash
+            - -c
+            - |
+                until mongosh "mongodb://root:123@mongodb:27017/admin" \
+                  --quiet \
+                  --eval "db.adminCommand('ping').ok" >/dev/null 2>&1; do
+                  sleep 1
+                done
+
+                mongosh "mongodb://root:123@mongodb:27017/admin" --quiet --eval '
+                  try {
+                    rs.status();
+                    print("Replica set already initialized");
+                  } catch (e) {
+                    rs.initiate({
+                      _id: "rs0",
+                      members: [
+                        { _id: 0, host: "mongodb:27017" }
+                      ]
+                    });
+                    print("Replica set initialized");
+                  }
+                '
+
 volumes:
-    db-data:
+    mongo-data:

@@ -100,7 +100,6 @@ Health check:
 - `/api/auth`
 - `/api/user`
 
-
 ## Database
 
 - Primary database: PostgreSQL

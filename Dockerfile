@@ -79,4 +79,4 @@ USER node
 EXPOSE 5000
 
 # Run the application.
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run start"]
+CMD ["sh", "-c", "npx db push && npm run start"]

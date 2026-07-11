@@ -9,8 +9,8 @@ generator client {
 }
 
 datasource db {
-    provider = "postgresql"
-    url      = env("DATABASE_URL")
+    provider = "mongodb"
+    url      = env("MONGO_URI")
 }
 
 enum UserRole {
@@ -21,7 +21,7 @@ enum UserRole {
 
 // Tenant model
 model Tenant {
-    id                 String  @id @default(uuid())
+    id                 String  @id @default(uuid()) @map("_id")
     name               String
     slug               String  @unique
     plan               String  @default("free")
@@ -37,7 +37,7 @@ model Tenant {
 
 // User model
 model User {
-    id              String   @id @default(uuid())
+    id              String   @id @default(uuid()) @map("_id")
     email           String   @unique
     fullName        String
     role            UserRole

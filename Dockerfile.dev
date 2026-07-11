@@ -15,4 +15,4 @@ COPY prisma ./prisma
 
 EXPOSE 5000
 
-CMD ["sh", "-c", "npx prisma migrate dev && npx prisma generate && npm run dev"]
+CMD ["sh", "-c", "npx prisma db push && npx prisma generate && npm run dev"]

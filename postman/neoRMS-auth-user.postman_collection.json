@@ -1,414 +1,364 @@
 {
-	"info": {
-		"_postman_id": "test backend with auth",
-		"name": "backend - Auth & User",
-		"description": "Postman collection for the neoRMS-backend auth and user modules.\n\nBase URL: {{baseUrl}}  (default: http://localhost:3000/api/v1)\n\nAuth flow:\n1. Run `Auth > Register User` (or `Register Admin`).\n2. The response sets an `accessToken` cookie. The `Login` request also returns `accessToken` in JSON; the collection's test script copies that into the `accessToken` collection variable so subsequent requests can use the `Bearer {{accessToken}}` Authorization header.\n3. Protected routes (`/user/*`, `/auth/logout`) use the `Authorization: Bearer {{accessToken}}` header set on the collection.",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-	},
-	"auth": {
-		"type": "bearer",
-		"bearer": [
-			{
-				"key": "token",
-				"value": "{{accessToken}}",
-				"type": "string"
-			}
-		]
-	},
-	"variable": [
-		{
-			"key": "baseUrl",
-			"value": "http://localhost:5000/api/v1",
-			"type": "string"
-		},
-		{
-			"key": "accessToken",
-			"value": "",
-			"type": "string"
-		},
-		{
-			"key": "userEmail",
-			"value": "jane.doe@example.com",
-			"type": "string"
-		},
-		{
-			"key": "userPassword",
-			"value": "Password123!",
-			"type": "string"
-		}
-	],
-	"item": [
-		{
-			"name": "Auth",
-			"item": [
-				{
-					"name": "Register Admin",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"email\": \"admin@example.com\",\n    \"fullName\": \"Admin User\",\n    \"avatar\": \"https://example.com/avatar.png\",\n    \"password\": \"{{userPassword}}\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/register-admin",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"auth",
-								"register-admin"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"if (pm.response.code === 200) {",
-									"    const json = pm.response.json();",
-									"    if (json && json.data && json.data.accessToken) {",
-									"        pm.collectionVariables.set('accessToken', json.data.accessToken);",
-									"        console.log('✅ accessToken saved from register-admin response');",
-									"    }",
-									"}",
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Register User",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"email\": \"{{userEmail}}\",\n    \"fullName\": \"Jane Doe\",\n    \"avatar\": \"https://example.com/avatar.png\",\n    \"password\": \"{{userPassword}}\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/register",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"auth",
-								"register"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"if (pm.response.code === 200) {",
-									"    const json = pm.response.json();",
-									"    if (json && json.data && json.data.accessToken) {",
-									"        pm.collectionVariables.set('accessToken', json.data.accessToken);",
-									"    }",
-									"}",
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Login User",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"const json = pm.response.json();",
-									"if (json && json.data && json.data.accessToken) {",
-									"    pm.collectionVariables.set('accessToken', json.data.accessToken);",
-									"    console.log('✅ accessToken saved');",
-									"}",
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
-									"pm.test('Returns accessToken', () => {",
-									"    pm.expect(json).to.have.nested.property('data.accessToken');",
-									"});"
-								]
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"email\": \"{{userEmail}}\",\n    \"password\": \"{{userPassword}}\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/login",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"auth",
-								"login"
-							]
-						}
-					}
-				},
-				{
-					"name": "Refresh Access Token",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"refreshToken\": \"{{refreshToken}}\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/refresh-token",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"auth",
-								"refresh-token"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"const json = pm.response.json();",
-									"if (json && json.data && json.data.accessToken) {",
-									"    pm.collectionVariables.set('accessToken', json.data.accessToken);",
-									"}",
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Verify Email",
-					"request": {
-						"method": "POST",
-						"auth": {
-							"type": "noauth"
-						},
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"otp\": 1234\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/verify-email",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"auth",
-								"verify-email"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Logout",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/auth/logout",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"auth",
-								"logout"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.collectionVariables.set('accessToken', '');",
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Google OAuth (Browser)",
-					"description": "Initiates Google OAuth flow. Hit this in a browser, not Postman — Passport will redirect through Google's consent screen and back to /auth/google/callback.",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/auth/google",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"auth",
-								"google"
-							]
-						}
-					}
-				}
-			]
-		},
-		{
-			"name": "User",
-			"item": [
-				{
-					"name": "Get My Profile",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/user/profile",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"user",
-								"profile"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
-									"pm.test('Returns user profile', () => {",
-									"    const json = pm.response.json();",
-									"    pm.expect(json).to.have.property('data');",
-									"    pm.expect(json.data).to.have.property('email');",
-									"});"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Update My Profile",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"fullName\": \"Jane Doe Updated\",\n    \"avatar\": \"https://example.com/new-avatar.png\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/user/update-profile",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"user",
-								"update-profile"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Get All Users (Admin only)",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/user/all-users",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"user",
-								"all-users"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
-									"pm.test('Returns list', () => {",
-									"    const json = pm.response.json();",
-									"    pm.expect(json.data).to.be.an('array');",
-									"});"
-								]
-							}
-						}
-					]
-				}
-			]
-		}
-	]
+    "info": {
+        "_postman_id": "test backend with auth",
+        "name": "backend - Auth & User",
+        "description": "Postman collection for the neoRMS-backend auth and user modules.\n\nBase URL: {{baseUrl}}  (default: http://localhost:3000/api/v1)\n\nAuth flow:\n1. Run `Auth > Register User` (or `Register Admin`).\n2. The response sets an `accessToken` cookie. The `Login` request also returns `accessToken` in JSON; the collection's test script copies that into the `accessToken` collection variable so subsequent requests can use the `Bearer {{accessToken}}` Authorization header.\n3. Protected routes (`/user/*`, `/auth/logout`) use the `Authorization: Bearer {{accessToken}}` header set on the collection.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{accessToken}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000/api/v1",
+            "type": "string"
+        },
+        {
+            "key": "accessToken",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "userEmail",
+            "value": "jane.doe@example.com",
+            "type": "string"
+        },
+        {
+            "key": "userPassword",
+            "value": "Password123!",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Register Admin",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"admin@example.com\",\n    \"fullName\": \"Admin User\",\n    \"avatar\": \"https://example.com/avatar.png\",\n    \"password\": \"{{userPassword}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/register-admin",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "register-admin"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.data && json.data.accessToken) {",
+                                    "        pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                                    "        console.log('✅ accessToken saved from register-admin response');",
+                                    "    }",
+                                    "}",
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Register User",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{userEmail}}\",\n    \"fullName\": \"Jane Doe\",\n    \"avatar\": \"https://example.com/avatar.png\",\n    \"password\": \"{{userPassword}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/register",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "register"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    const json = pm.response.json();",
+                                    "    if (json && json.data && json.data.accessToken) {",
+                                    "        pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                                    "    }",
+                                    "}",
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Login User",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "if (json && json.data && json.data.accessToken) {",
+                                    "    pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                                    "    console.log('✅ accessToken saved');",
+                                    "}",
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+                                    "pm.test('Returns accessToken', () => {",
+                                    "    pm.expect(json).to.have.nested.property('data.accessToken');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{userEmail}}\",\n    \"password\": \"{{userPassword}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/login",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "login"]
+                        }
+                    }
+                },
+                {
+                    "name": "Refresh Access Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"refreshToken\": \"{{refreshToken}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/refresh-token",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "refresh-token"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const json = pm.response.json();",
+                                    "if (json && json.data && json.data.accessToken) {",
+                                    "    pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                                    "}",
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Verify Email",
+                    "request": {
+                        "method": "POST",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"otp\": 1234\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/verify-email",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "verify-email"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/logout",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "logout"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.collectionVariables.set('accessToken', '');",
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Google OAuth (Browser)",
+                    "description": "Initiates Google OAuth flow. Hit this in a browser, not Postman — Passport will redirect through Google's consent screen and back to /auth/google/callback.",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/google",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "google"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "User",
+            "item": [
+                {
+                    "name": "Get My Profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/user/profile",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["user", "profile"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+                                    "pm.test('Returns user profile', () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json).to.have.property('data');",
+                                    "    pm.expect(json.data).to.have.property('email');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Update My Profile",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"fullName\": \"Jane Doe Updated\",\n    \"avatar\": \"https://example.com/new-avatar.png\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/user/update-profile",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["user", "update-profile"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get All Users (Admin only)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/user/all-users",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["user", "all-users"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+                                    "pm.test('Returns list', () => {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data).to.be.an('array');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
 }
